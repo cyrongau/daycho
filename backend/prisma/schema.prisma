@@ -1,0 +1,398 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum UserRole {
+  CHILD
+  PARENT
+  TUTOR
+  ADMIN
+}
+
+enum Tier {
+  TIER1
+  TIER2
+  TIER3
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum ContentType {
+  ART
+  STORY
+  JOURNAL
+}
+
+enum FriendStatus {
+  PENDING
+  ACCEPTED
+  BLOCKED
+}
+
+enum GroupType {
+  MUSIC_BAND
+  BIBLE_STUDY
+  FRIEND_SQUAD
+}
+
+enum GroupRole {
+  LEADER
+  MEMBER
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum ProgramStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum LessonStatus {
+  SCHEDULED
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum CompetitionStatus {
+  OPEN
+  AUDITION
+  VOTING
+  CLOSED
+}
+
+enum RegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// Models
+
+model Profile {
+  id              String   @id @db.Uuid
+  role            UserRole
+  name            String
+  avatar          String?
+  tier            Tier?
+  stars           Int      @default(0)
+  coins           Int      @default(0)
+  streak          Int      @default(0)
+  xp              Int      @default(0)
+  pin             String?
+  skills          Json?    @default("{\"math\": 0, \"language\": 0, \"art\": 0, \"bible\": 0, \"music\": 0, \"lifeSkills\": 0}")
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  
+  // Tutor specific
+  bio             String?
+  hourly_rate     Int?
+  subjects        String[]
+  rating          Float?   @default(5.0)
+  dob             DateTime? @db.Date
+  performance_score Int?   @default(100)
+
+  // Relations
+  tasks_assigned  Task[]   @relation("AssignedTo")
+  
+  parent_links    FamilyLink[] @relation("ParentLink")
+  child_links     FamilyLink[] @relation("ChildLink")
+  
+  activity_logs   ActivityLog[]
+  user_content    UserContent[]
+  
+  sent_requests     Friend[] @relation("Requester")
+  received_requests Friend[] @relation("Recipient")
+  
+  groups_created    Group[]
+  group_memberships GroupMember[]
+  
+  user_programs     UserProgram[]
+  vocabulary        VocabularyBank[]
+  saved_verses      SavedVerse[]
+  
+  lessons_given    Lesson[] @relation("TutorLessons")
+  lessons_taken     Lesson[] @relation("StudentLessons")
+  
+  reviews_given     Review[] @relation("Reviewer")
+  reviews_received  Review[] @relation("ReviewTarget")
+  
+  monitored_logs    MonitoringLog[]
+  
+  registrations     Registration[]
+  contestants       Contestant[]
+  votes             Vote[]
+
+  @@map("profiles")
+}
+
+model Task {
+  id          String     @id @default(uuid()) @db.Uuid
+  assigned_to String     @db.Uuid
+  title       String
+  category    String
+  status      TaskStatus? @default(PENDING)
+  points      Int?       @default(10)
+  icon        String?
+  deadline    DateTime?  @db.Timestamptz(6)
+  created_at  DateTime   @default(now()) @db.Timestamptz(6)
+
+  assignee    Profile    @relation("AssignedTo", fields: [assigned_to], references: [id])
+
+  @@map("tasks")
+}
+
+model FamilyLink {
+  id         String   @id @default(uuid()) @db.Uuid
+  parent_id  String   @db.Uuid
+  child_id   String   @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  parent     Profile @relation("ParentLink", fields: [parent_id], references: [id])
+  child      Profile @relation("ChildLink", fields: [child_id], references: [id])
+
+  @@unique([parent_id, child_id])
+  @@map("family_links")
+}
+
+model ActivityLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  user_id    String   @db.Uuid
+  event      String
+  icon       String?
+  points     Int?     @default(0)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  user       Profile @relation(fields: [user_id], references: [id])
+
+  @@map("activity_logs")
+}
+
+model UserContent {
+  id         String      @id @default(uuid()) @db.Uuid
+  user_id    String      @db.Uuid
+  type       ContentType
+  title      String?
+  content    String?
+  media_url  String?
+  created_at DateTime    @default(now()) @db.Timestamptz(6)
+
+  user       Profile @relation(fields: [user_id], references: [id])
+
+  @@map("user_content")
+}
+
+model Friend {
+  id           String       @id @default(uuid()) @db.Uuid
+  requester_id String       @db.Uuid
+  recipient_id String       @db.Uuid
+  status       FriendStatus? @default(PENDING)
+  created_at   DateTime     @default(now()) @db.Timestamptz(6)
+
+  requester    Profile @relation("Requester", fields: [requester_id], references: [id])
+  recipient    Profile @relation("Recipient", fields: [recipient_id], references: [id])
+
+  @@unique([requester_id, recipient_id])
+  @@map("friends")
+}
+
+model Group {
+  id         String    @id @default(uuid()) @db.Uuid
+  name       String
+  type       GroupType?
+  created_by String    @db.Uuid
+  icon       String?
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+
+  creator    Profile   @relation(fields: [created_by], references: [id])
+  members    GroupMember[]
+
+  @@map("groups")
+}
+
+model GroupMember {
+  id        String    @id @default(uuid()) @db.Uuid
+  group_id  String    @db.Uuid
+  user_id   String    @db.Uuid
+  role      GroupRole? @default(MEMBER)
+  joined_at DateTime  @default(now()) @db.Timestamptz(6)
+
+  group     Group   @relation(fields: [group_id], references: [id])
+  user      Profile @relation(fields: [user_id], references: [id])
+
+  @@unique([group_id, user_id])
+  @@map("group_members")
+}
+
+model BibleProgram {
+  id          String      @id @default(uuid()) @db.Uuid
+  title       String
+  description String?
+  total_days  Int
+  difficulty  Difficulty?
+  created_at  DateTime    @default(now()) @db.Timestamptz(6)
+
+  user_programs UserProgram[]
+
+  @@map("bible_programs")
+}
+
+model UserProgram {
+  id            String        @id @default(uuid()) @db.Uuid
+  user_id       String        @db.Uuid
+  program_id    String        @db.Uuid
+  current_day   Int?          @default(1)
+  status        ProgramStatus? @default(IN_PROGRESS)
+  last_activity DateTime?     @db.Timestamptz(6)
+
+  user          Profile       @relation(fields: [user_id], references: [id])
+  program       BibleProgram  @relation(fields: [program_id], references: [id])
+
+  @@unique([user_id, program_id])
+  @@map("user_programs")
+}
+
+model VocabularyBank {
+  id         String   @id @default(uuid()) @db.Uuid
+  user_id    String   @db.Uuid
+  word       String
+  definition String?
+  example    String?
+  mastered   Boolean? @default(false)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  user       Profile @relation(fields: [user_id], references: [id])
+
+  @@map("vocabulary_bank")
+}
+
+model SavedVerse {
+  id         String   @id @default(uuid()) @db.Uuid
+  user_id    String   @db.Uuid
+  reference  String
+  text       String
+  note       String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  user       Profile @relation(fields: [user_id], references: [id])
+
+  @@map("saved_verses")
+}
+
+model Lesson {
+  id         String       @id @default(uuid()) @db.Uuid
+  tutor_id   String       @db.Uuid
+  student_id String       @db.Uuid
+  subject    String
+  start_time DateTime     @db.Timestamptz(6)
+  end_time   DateTime     @db.Timestamptz(6)
+  status     LessonStatus? @default(SCHEDULED)
+  video_url  String?
+  created_at DateTime     @default(now()) @db.Timestamptz(6)
+
+  tutor      Profile @relation("TutorLessons", fields: [tutor_id], references: [id])
+  student    Profile @relation("StudentLessons", fields: [student_id], references: [id])
+  
+  monitoring_logs MonitoringLog[]
+
+  @@map("lessons")
+}
+
+model Review {
+  id          String   @id @default(uuid()) @db.Uuid
+  tutor_id    String   @db.Uuid
+  reviewer_id String   @db.Uuid
+  rating      Int?
+  comment     String?
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  tutor       Profile @relation("ReviewTarget", fields: [tutor_id], references: [id])
+  reviewer    Profile @relation("Reviewer", fields: [reviewer_id], references: [id])
+
+  @@map("reviews")
+}
+
+model MonitoringLog {
+  id        String    @id @default(uuid()) @db.Uuid
+  parent_id String    @db.Uuid
+  lesson_id String    @db.Uuid
+  joined_at DateTime  @default(now()) @db.Timestamptz(6)
+  left_at   DateTime? @db.Timestamptz(6)
+
+  parent    Profile @relation(fields: [parent_id], references: [id])
+  lesson    Lesson  @relation(fields: [lesson_id], references: [id])
+
+  @@map("monitoring_logs")
+}
+
+model Competition {
+  id          String            @id @default(uuid()) @db.Uuid
+  season      String
+  category    String
+  status      CompetitionStatus? @default(OPEN)
+  start_date  DateTime          @default(now()) @db.Timestamptz(6)
+  end_date    DateTime?         @db.Timestamptz(6)
+  created_at  DateTime          @default(now()) @db.Timestamptz(6)
+
+  contestants Contestant[]
+
+  @@map("competitions")
+}
+
+model Registration {
+  id         String             @id @default(uuid()) @db.Uuid
+  user_id    String             @db.Uuid
+  video_url  String
+  category   String
+  status     RegistrationStatus? @default(PENDING)
+  created_at DateTime           @default(now()) @db.Timestamptz(6)
+
+  user       Profile @relation(fields: [user_id], references: [id])
+
+  @@map("registrations")
+}
+
+model Contestant {
+  id             String      @id @default(uuid()) @db.Uuid
+  user_id        String      @db.Uuid
+  competition_id String      @db.Uuid
+  round          Int?        @default(1)
+  score          Int?        @default(0)
+  video_url      String
+  created_at     DateTime    @default(now()) @db.Timestamptz(6)
+
+  user           Profile     @relation(fields: [user_id], references: [id])
+  competition    Competition @relation(fields: [competition_id], references: [id])
+  votes          Vote[]
+
+  @@unique([user_id, competition_id, round])
+  @@map("contestants")
+}
+
+model Vote {
+  id            String     @id @default(uuid()) @db.Uuid
+  voter_id      String     @db.Uuid
+  contestant_id String     @db.Uuid
+  round         Int
+  created_at    DateTime   @default(now()) @db.Timestamptz(6)
+
+  voter         Profile    @relation(fields: [voter_id], references: [id])
+  contestant    Contestant @relation(fields: [contestant_id], references: [id])
+
+  @@unique([voter_id, contestant_id, round])
+  @@map("votes")
+}

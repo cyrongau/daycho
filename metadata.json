@@ -1,0 +1,8 @@
+{
+  "name": "DayCho Educational Ecosystem",
+  "description": "A comprehensive AI-powered educational platform for children, parents, and tutors with age-adaptive visual identities and real-time learning tools.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
