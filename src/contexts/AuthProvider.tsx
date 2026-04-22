@@ -111,7 +111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const signOut = async () => {
         await supabase.auth.signOut();
-        localStorage.removeItem('daycho_demo_token');
+        localStorage.removeItem('daycho_dev_token');
         setUser(null);
         setSession(null);
     };

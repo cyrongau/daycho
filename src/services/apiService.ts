@@ -19,14 +19,14 @@ class ApiService {
 
         if (session?.access_token) {
             headers['Authorization'] = `Bearer ${session.access_token}`;
-            console.log('[ApiService] Attached Authorization header');
+            console.log('[ApiService] Attached Supabase Authorization header');
         } else {
-            const demoToken = localStorage.getItem('daycho_demo_token');
-            if (demoToken) {
-                headers['Authorization'] = `Bearer ${demoToken}`;
-                console.log('[ApiService] Attached DEMO Authorization header:', demoToken);
+            const devToken = localStorage.getItem('daycho_dev_token');
+            if (devToken) {
+                headers['Authorization'] = `Bearer ${devToken}`;
+                console.log('[ApiService] Attached DEV Authorization header');
             } else {
-                console.warn('[ApiService] NO TOKEN FOUND (Real or Demo) - Authorization header skipped');
+                console.warn('[ApiService] NO TOKEN FOUND - API calls may fail');
             }
         }
 

@@ -8,7 +8,49 @@ const AuthPages: React.FC = () => {
   /* eslint-disable @typescript-eslint/no-unused-vars */
   const { signInWithEmail, mockLogin } = useAuth();
 
-  // ... (state)
+  const [view, setView] = useState<'LANDING' | 'KID_PICKER' | 'KID_PIN' | 'ADULT_AUTH'>('LANDING');
+  const [role, setRole] = useState<UserRole>(UserRole.PARENT);
+  const [email, setEmail] = useState('');
+  const [pin, setPin] = useState('');
+  const [isLogin, setIsLogin] = useState(true);
+  const [selectedKid, setSelectedKid] = useState<UserProfile | null>(null);
+  const { showToast } = useToast();
+
+  const kids: UserProfile[] = [
+    {
+      id: 'k1',
+      name: 'Leo',
+      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Leo',
+      role: UserRole.CHILD,
+      tier: Tier.TIER1,
+      stars: 120,
+      coins: 450,
+      streak: 5,
+      pin: '1234',
+      parents: [],
+      family: [],
+      skills: { math: 80, language: 70, art: 90, bible: 60, music: 50, lifeSkills: 40 },
+      groups: [],
+      tutor: { id: 't1', name: 'Dr. Smith', avatar: '', specialty: 'General' }
+    },
+    {
+      id: 'k2',
+      name: 'Maya',
+      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Maya',
+      role: UserRole.CHILD,
+      tier: Tier.TIER2,
+      stars: 340,
+      coins: 1200,
+      streak: 12,
+      pin: '5678',
+      parents: [],
+      family: [],
+      skills: { math: 60, language: 90, art: 80, bible: 70, music: 90, lifeSkills: 80 },
+      groups: [],
+      tutor: { id: 't1', name: 'Dr. Smith', avatar: '', specialty: 'General' }
+    }
+  ];
+
 
   const handlePinInput = (num: string) => {
     if (pin.length < 4) {
@@ -183,6 +225,17 @@ const AuthPages: React.FC = () => {
           <button className="w-full bg-primary text-white py-6 rounded-2xl font-black text-xl shadow-xl shadow-primary/30 hover:scale-[1.02] active:scale-95 transition-all mt-4">
             {isLogin ? 'Send Login Link' : 'Create Account'}
           </button>
+
+          {isLogin && (
+            <button
+              type="button"
+              onClick={() => mockLogin(role)}
+              className="w-full bg-slate-800 text-white py-4 rounded-2xl font-black text-sm shadow-xl hover:bg-slate-900 transition-all mt-2 flex items-center justify-center gap-2"
+            >
+              <span className="material-symbols-outlined text-xl">bug_report</span>
+              Dev Login (Mock)
+            </button>
+          )}
         </form>
 
         <div className="mt-6 text-center">
